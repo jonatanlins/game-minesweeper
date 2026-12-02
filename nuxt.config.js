@@ -1,45 +1,39 @@
-module.exports = {
-  head: {
-    title: 'minesweeper',
-    htmlAttrs: { lang: 'pt-br' },
-    meta: [
-      { charset: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { hid: 'description', name: 'description', content: 'Réplica do jogo campo minado' }
-    ],
-    link: [
-      { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
-    ]
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-02',
+  telemetry: false,
+  ssr: false,
+  srcDir: '.',
+  dir: {
+    public: 'static'
   },
-  plugins: [
-    { src: '@/plugins/scripts.js' },
-    { src: '@/plugins/icons.js' }
-  ],
+  app: {
+    head: {
+      title: 'minesweeper',
+      htmlAttrs: { lang: 'pt-br' },
+      meta: [
+        { charset: 'utf-8' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'description', content: 'Réplica do jogo campo minado' }
+      ],
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' }
+      ]
+    }
+  },
   css: [
-    '@/assets/style/main.scss'
+    '~/assets/style/main.scss'
   ],
-  mode: 'spa',
-  loading: { color: '#3B8070' },
   modules: [
-    '@nuxtjs/pwa'
+    '@vite-pwa/nuxt',
+    '@nuxt/eslint'
   ],
-  build: {
-    vendor: [
-    ],
-    extractCSS: true,
-    extend (config, { isDev, isClient }) {
-      config.node = {
-        fs: 'empty'
-      }
-
-      if (isDev && isClient) {
-        config.module.rules.push({
-          enforce: 'pre',
-          test: /\.(js|vue)$/,
-          loader: 'eslint-loader',
-          exclude: /(node_modules)/
-        })
-      }
+  pwa: {
+    registerType: 'autoUpdate',
+    manifest: {
+      name: 'minesweeper',
+      short_name: 'minesweeper',
+      description: 'Réplica do jogo campo minado',
+      lang: 'pt-br'
     }
   }
-}
+})

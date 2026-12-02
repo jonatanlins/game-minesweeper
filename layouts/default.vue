@@ -1,6 +1,7 @@
 <template>
   <div>
-    <nuxt/>
+    <NuxtLoadingIndicator color="#3B8070" />
+    <slot />
   </div>
 </template>
 

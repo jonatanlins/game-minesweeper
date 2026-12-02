@@ -175,6 +175,8 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+@use 'sass:math';
+
 $black: #222;
 $medium: 600px;
 $radius: .25em;
@@ -229,7 +231,7 @@ button,
 
   .row {
     display: flex;
-    flex: 0 0 (100% / 16);
+    flex: 0 0 math.div(100%, 16);
     flex-direction: column;
 
     @media (min-width: $medium) {
@@ -238,7 +240,7 @@ button,
 
     .square {
       display: flex;
-      flex: 0 0 (90% / 30);
+      flex: 0 0 math.div(90%, 30);
       align-items: center;
       justify-content: center;
       min-height: 1em;
@@ -248,7 +250,7 @@ button,
       margin: 5%;
 
       @media (min-width: $medium) {
-        margin: (5% / 30);
+        margin: math.div(5%, 30);
       }
 
       &:before {
