@@ -1,13 +1,12 @@
 <template>
-  <div>
-    <NuxtLoadingIndicator color="#3B8070" />
-    <slot />
-  </div>
-</template>
+  <main class="container">
+    <h1 class="title">
+      Minesweeper
+    </h1>
 
-<script>
-export default {}
-</script>
+    <Minesweeper class="game" />
+  </main>
+</template>
 
 <style lang="scss">
 html {
@@ -23,5 +22,20 @@ html {
 *, *:before, *:after {
   box-sizing: border-box;
   margin: 0;
+}
+</style>
+
+<style lang="scss" scoped>
+.container {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.game {
+  width: 650px;
+  max-width: 100%;
 }
 </style>

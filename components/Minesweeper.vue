@@ -2,181 +2,167 @@
   <div class="game-table" @click.right.prevent="() => {}">
     <div class="header">
       <span>
-        <icon class="icon" name="bomb"/>
-        {{ bombs }}
+        <Icon name="bomb" />
+        {{ gameState.remainingMines }}
       </span>
 
       <button class="reset-button" @click="reset">RESET</button>
 
       <span>
         {{ formattedTime }}
-        <icon class="icon" name="clock"/>
+        <Icon name="clock" />
       </span>
     </div>
 
-    <div class="grid">
-      <div class="row" v-for="(row, y) in squares" :key="y">
-        <div v-for="({ state, value }, x) in row" :key="x"
-          :class="[ 'square', state === 'open' ? `value-${value}` : state]"
+    <div
+      v-if="statusMessage"
+      :class="['game-status', gameState.status]"
+      role="status"
+    >
+      {{ statusMessage }}
+    </div>
+
+    <div
+      class="grid"
+      :style="{
+        '--rows': gameState.rows,
+        '--cols': gameState.cols
+      }"
+    >
+      <div
+        v-for="(row, y) in gameState.board"
+        :key="y"
+        class="row"
+      >
+        <div
+          v-for="(cell, x) in row"
+          :key="x"
+          :class="[
+            'square',
+            cell.state,
+            cell.state === 'open' && cell.isMine ? 'value-bomb' : null,
+            cell.state === 'open' && !cell.isMine ? `value-${cell.adjacentMines}` : null
+          ]"
           @click.right.prevent="flag(x, y)"
           @click.left="play(x, y)"
         >
-          <icon v-if="state === 'flag'" name="flag"/>
+          <Icon v-if="cell.state === 'flagged'" name="flag" />
 
-          <template v-if="state === 'open'">
-            {{ (value > 0) ? value : '' }}
-            <icon v-if="value === 'bomb'" name="bomb"/>
+          <template v-else-if="cell.state === 'open'">
+            <Icon v-if="cell.isMine" name="bomb" />
+            <template v-else-if="cell.adjacentMines > 0">
+              {{ cell.adjacentMines }}
+            </template>
           </template>
-
         </div>
       </div>
     </div>
-
-    <div :class="{ 'game-status': true, gameOver, winner }"/>
   </div>
 </template>
 
 <script>
-export default {
-  data: () => ({
-    bombs: 99,
-    time: 0,
-    timer: null,
-    squares: Array(16).fill(Array(30).fill({ state: 'closed' })),
-    started: false,
-    gameOver: false,
-    points: 0,
-    winner: false
-  }),
+import { createMinesweeper } from '~/utils/minesweeper'
 
-  mounted () {
-    this.reset()
+export default {
+  props: {
+    rows: {
+      type: Number,
+      default: 16
+    },
+    cols: {
+      type: Number,
+      default: 30
+    },
+    mines: {
+      type: Number,
+      default: 99
+    }
+  },
+
+  data () {
+    const engine = createMinesweeper({
+      rows: this.rows,
+      cols: this.cols,
+      mines: this.mines
+    })
+
+    return {
+      engine,
+      gameState: engine.getState(),
+      time: 0,
+      timer: null
+    }
   },
 
   computed: {
     formattedTime () {
       return (Math.floor(this.time / 60) + ':' +
         ('0' + (this.time % 60)).slice(-2))
+    },
+
+    statusMessage () {
+      if (this.gameState.status === 'won') {
+        return 'Você venceu!'
+      }
+      if (this.gameState.status === 'lost') {
+        return 'GAME OVER'
+      }
+      return ''
     }
   },
 
+  watch: {
+    'gameState.status' (nextStatus) {
+      if (nextStatus === 'playing') {
+        this.startTimer()
+      } else {
+        this.stopTimer()
+      }
+
+      if (nextStatus === 'idle') {
+        this.time = 0
+      }
+    }
+  },
+
+  beforeUnmount () {
+    this.stopTimer()
+  },
+
   methods: {
-    start (startX, startY) {
-      this.started = true
-
-      let bombs = Array(480).fill(null).map((value, index) => ({
-        x: (index % 30),
-        y: Math.floor(index / 30)
-      }))
-      bombs.splice(startY * 30 + startX + 29, 3)
-      bombs.splice(startY * 30 + startX - 1, 3)
-      bombs.splice(startY * 30 + startX - 31, 3)
-
-      for (let i = 0; i < 99; i++) {
-        const index = Math.floor(Math.random() * bombs.length)
-        const bomb = bombs.splice(index, 1)[0]
-        this.squares[bomb.y][bomb.x].value = 'bomb'
-      }
-
-      const checkForBomb = (x, y) => {
-        if (x >= 0 && x < 30 && y >= 0 && y < 16) {
-          return this.squares[y][x].value === 'bomb'
-        } else return false
-      }
-      this.squares = this.squares.map((row, y) => row.map((square, x) => {
-        if (square.value !== 'bomb') {
-          let number = 0
-          if (checkForBomb(x-1, y-1)) number++
-          if (checkForBomb(x,   y-1)) number++
-          if (checkForBomb(x+1, y-1)) number++
-          if (checkForBomb(x+1, y  )) number++
-          if (checkForBomb(x+1, y+1)) number++
-          if (checkForBomb(x,   y+1)) number++
-          if (checkForBomb(x-1, y+1)) number++
-          if (checkForBomb(x-1, y  )) number++
-          return { state: 'closed', value: number }
-        } else {
-          return square
-        }
-      }))
-
-      this.timer = setInterval(() => this.time++, 1000)
-      this.discover(startX, startY)
-    },
-
-    flag (x, y) {
-      if (this.started) {
-        if (this.squares[y][x].state === 'closed') {
-          this.squares[y][x].state = 'flag'
-          this.bombs--
-        } else if (this.squares[y][x].state === 'flag') {
-          this.squares[y][x].state = 'closed'
-          this.bombs++
-        }
+    startTimer () {
+      if (!this.timer) {
+        this.timer = setInterval(() => {
+          this.time++
+        }, 1000)
       }
     },
 
-    discover (x, y) {
-      const open = (x, y) => {
-        if(
-          x >= 0 && x < 30 && y >= 0 && y < 16 &&
-          this.squares[y][x].state !== 'open'
-        ) {
-          this.squares[y][x].state = 'open'
-          
-          if(this.squares[y][x].value === 0) {
-            open(x-1, y-1); open(x,   y-1); open(x+1, y-1)
-            open(x-1, y  );                 open(x+1, y  )
-            open(x-1, y+1); open(x,   y+1); open(x+1, y+1)
-          }
-        }
+    stopTimer () {
+      if (this.timer) {
+        clearInterval(this.timer)
+        this.timer = null
       }
-      open(x, y)
-
-      if (this.squares[y][x].value === 'bomb') this.end()
-      else this.points++
-
-      if (this.points === 381) this.win()
-    },
-
-    end () {
-      clearInterval(this.timer)
-      this.started = false
-      this.gameOver = true
-    },
-
-    win () {
-      clearInterval(this.timer)
-      this.started = false
-      this.winner = true
-    },
-
-    reset() {
-      clearInterval(this.timer)
-      this.time = 0
-      this.squares = this.squares.map(row => row.map(() => ({
-        value: 0,
-        state: 'closed'
-      })))
-      this.started = this.gameOver = this.winner = false
     },
 
     play (x, y) {
-      if (this.squares[y][x].state === 'closed') {
-        if (this.started) {
-          this.discover(x, y)
-        } else if (!this.gameOver) {
-          this.start(x, y)
-        }
-      }
+      this.gameState = this.engine.reveal(x, y)
+    },
+
+    flag (x, y) {
+      this.gameState = this.engine.toggleFlag(x, y)
+    },
+
+    reset () {
+      this.stopTimer()
+      this.time = 0
+      this.gameState = this.engine.reset()
     }
   }
 }
 </script>
 
 <style lang="scss" scoped>
-@use 'sass:math';
-
 $black: #222;
 $medium: 600px;
 $radius: .25em;
@@ -221,70 +207,71 @@ button,
   }
 }
 
+.game-status {
+  margin-bottom: .5em;
+  padding: .35em .6em;
+  border: $thickness solid $black;
+  border-radius: $radius;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: .04em;
+
+  &.won {
+    background-color: #dcfce7;
+    color: #166534;
+    border-color: #166534;
+  }
+
+  &.lost {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border-color: #991b1b;
+  }
+}
+
 .grid {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
+  gap: 2px;
 
   @media (min-width: $medium) {
-    flex-direction: column;
+    grid-template-columns: 1fr;
   }
 
   .row {
-    display: flex;
-    flex: 0 0 math.div(100%, 16);
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: repeat(var(--cols), minmax(0, 1fr));
+    gap: 2px;
 
     @media (min-width: $medium) {
-      flex-direction: row;
+      grid-template-rows: none;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
     }
 
     .square {
       display: flex;
-      flex: 0 0 math.div(90%, 30);
       align-items: center;
       justify-content: center;
+      aspect-ratio: 1;
       min-height: 1em;
       font-size: 100%;
       border-radius: $radius;
       box-sizing: border-box;
-      margin: 5%;
 
-      @media (min-width: $medium) {
-        margin: math.div(5%, 30);
-      }
-
-      &:before {
-        content: '';
-        float: left;
-        padding-top: 100%;
-      }
-      
       &.closed {
         @extend .btn;
         border: $thickness solid $black;
       }
 
-      &.flag {}
+      &.flagged {
+        border: $thickness solid $black;
+        cursor: pointer;
+      }
 
-      &.value-bomb {}
-    }
-  }
-}
-
-.game-status {
-  display: none;
-  position: absolute;
-
-
-  &.gameOver {
-    &:before {
-      content: 'GAME OVER'
-    }
-  }
-  
-  &.winner {
-    &:before {
-      content: 'Você venceu!'
+      &.value-bomb {
+        background-color: #fee2e2;
+        color: #991b1b;
+      }
     }
   }
 }

@@ -20,9 +20,6 @@ export default defineNuxtConfig({
       ]
     }
   },
-  css: [
-    '~/assets/style/main.scss'
-  ],
   modules: [
     '@vite-pwa/nuxt',
     '@nuxt/eslint'
