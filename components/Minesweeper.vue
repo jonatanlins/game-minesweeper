@@ -79,6 +79,8 @@ export default {
     }
   },
 
+  emits: ['status'],
+
   data () {
     const engine = createMinesweeper({
       rows: this.rows,
@@ -113,6 +115,8 @@ export default {
 
   watch: {
     'gameState.status' (nextStatus) {
+      this.$emit('status', nextStatus)
+
       if (nextStatus === 'playing') {
         this.startTimer()
       } else {
@@ -163,70 +167,124 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-$black: #222;
+$ink: #e2e8f0;
+$muted: #94a3b8;
+$panel: #1e293b;
+$edge: #334155;
+$closed: #475569;
+$closed-hover: #64748b;
+$open: #0f172a;
+$accent: #38bdf8;
+$radius: .4em;
 $medium: 600px;
-$radius: .25em;
-$thickness: 2px;
+
+$numbers: (
+  1: #38bdf8,
+  2: #4ade80,
+  3: #f87171,
+  4: #a78bfa,
+  5: #fb923c,
+  6: #2dd4bf,
+  7: #e2e8f0,
+  8: #94a3b8
+);
 
 .game-table {
-  border: $thickness solid $black;
-  border-radius: $radius;
-  padding: .5em;
+  background: $panel;
+  border: 1px solid $edge;
+  border-radius: $radius * 2;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+  color: $ink;
+  padding: .75em;
+  position: relative;
   user-select: none;
 }
 
 .header {
   display: flex;
-  flex-direction: row;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: .5em;
+  margin-bottom: .75em;
 
-  & > * {
-    border: $thickness solid $black;
+  & > span {
+    display: inline-flex;
+    align-items: center;
+    gap: .4em;
+    min-width: 5.5em;
+    background: $open;
+    border: 1px solid $edge;
     border-radius: $radius;
     font-size: 1.3em;
-    padding: .2em .5em;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    padding: .2em .6em;
+
+    &:last-child {
+      justify-content: flex-end;
+    }
   }
 }
 
-button,
-.btn {
-  border: $thickness solid $black;
-  background-color: transparent;
-  transition: all .2s ease;
-  color: $black;
+.reset-button {
+  background: $accent;
+  border: 0;
+  border-radius: $radius;
+  color: #082f49;
   cursor: pointer;
+  font-weight: 700;
+  letter-spacing: .08em;
+  padding: .6em 1.2em;
+  transition: transform .15s ease, filter .15s ease;
 
   &:hover {
-    box-shadow: 0 0 .5em rgba(0, 0, 0, .8);
+    filter: brightness(1.1);
   }
 
   &:active {
-    transform: none;
-    box-shadow: none;
+    transform: scale(.96);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $ink;
+    outline-offset: 2px;
   }
 }
 
 .game-status {
-  margin-bottom: .5em;
-  padding: .35em .6em;
-  border: $thickness solid $black;
-  border-radius: $radius;
+  animation: pop .3s ease-out;
+  backdrop-filter: blur(6px);
+  border: 1px solid;
+  border-radius: $radius * 2;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .6);
+  font-size: 1.8em;
+  font-weight: 800;
+  left: 50%;
+  letter-spacing: .08em;
+  padding: .6em 1.2em;
+  pointer-events: none;
+  position: absolute;
   text-align: center;
-  font-weight: 700;
-  letter-spacing: .04em;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  z-index: 1;
 
   &.won {
-    background-color: #dcfce7;
-    color: #166534;
-    border-color: #166534;
+    background: rgba(20, 83, 45, .85);
+    border-color: #4ade80;
+    color: #86efac;
   }
 
   &.lost {
-    background-color: #fee2e2;
-    color: #991b1b;
-    border-color: #991b1b;
+    background: rgba(127, 29, 29, .85);
+    border-color: #f87171;
+    color: #fca5a5;
   }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.9); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
 }
 
 .grid {
@@ -254,25 +312,57 @@ button,
       justify-content: center;
       aspect-ratio: 1;
       min-height: 1em;
-      font-size: 100%;
-      border-radius: $radius;
+      border-radius: $radius * .6;
       box-sizing: border-box;
+      font-size: 90%;
+      font-weight: 800;
+      line-height: 1;
 
-      &.closed {
-        @extend .btn;
-        border: $thickness solid $black;
+      &.closed,
+      &.flagged {
+        background: $closed;
+        box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .15);
+        cursor: pointer;
+        transition: background-color .12s ease, transform .12s ease;
+      }
+
+      &.closed:hover {
+        background: $closed-hover;
+      }
+
+      &.closed:active {
+        transform: scale(.92);
       }
 
       &.flagged {
-        border: $thickness solid $black;
-        cursor: pointer;
+        color: #fbbf24;
+      }
+
+      &.open {
+        background: $open;
+        animation: reveal .18s ease-out;
+      }
+
+      @each $n, $color in $numbers {
+        &.value-#{$n} {
+          color: $color;
+        }
       }
 
       &.value-bomb {
-        background-color: #fee2e2;
-        color: #991b1b;
+        background: rgba(248, 113, 113, .25);
+        color: #fca5a5;
       }
     }
   }
+}
+
+@keyframes reveal {
+  from { transform: scale(.85); opacity: .5; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
 </style>
