@@ -1,22 +1,27 @@
-# minesweeper
+# Minesweeper
 
-> Réplica do jogo campo minado
+A Minesweeper clone built with [Nuxt](https://nuxt.com/) and Vue.
 
-## Comandos de terminal
+![Minesweeper screenshot](docs/screenshot.png)
 
-``` bash
-# instalar dependências
-$ npm install
+## Getting started
 
-# servidor de desenvolvimento em localhost:3000
-$ npm run dev
-
-# processar para produção e iniciar servidor
-$ npm run build
-$ npm start
-
-# gerar projeto estático
-$ npm run generate
+```bash
+npm install
+npm run dev
 ```
 
-Para entender como tudo funciona, veja as documentações do [Nuxt.js](https://nuxtjs.org/) e do [Vue.js](https://br.vuejs.org/).
+Then open <http://localhost:3000>.
+
+## Scripts
+
+| Command            | Description                  |
+| ------------------ | ---------------------------- |
+| `npm run build`    | Build for production         |
+| `npm start`        | Preview the production build |
+| `npm run generate` | Generate a static site       |
+| `npm test`         | Run tests                    |
+
+## License
+
+[MIT](LICENSE)
